@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>情侶小站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<!-- Open source: canvas-confetti (MIT License) by Kiril Vatev — https://github.com/catdad/canvas-confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<!-- Open source: PeerJS (MIT License) — https://github.com/peers/peerjs — P2P 連線，讓兩支手機即時同步 -->
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#fdf3f5; --surface:#ffffff; --surface2:#fdeef1; --ink:#3d2230; --muted:#9a7284;
+    --rose:#e5486c; --rose-deep:#c22e52; --rose-soft:#fbd9e1; --teal:#1f9d8f; --teal-soft:#d3f0ec;
+    --amber:#e8930c; --line:#f3d7de; --shadow:0 10px 30px rgba(194,46,82,.10);
+    --arena-wait:#f6c9d4; --arena-go:#2fbf71;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c1118; --surface:#2a1a23; --surface2:#35202d; --ink:#f7e6ec; --muted:#c09bab;
+      --rose:#ff6b8d; --rose-deep:#ff8fab; --rose-soft:#4a2736; --teal:#3ec9b8; --teal-soft:#1e3d3a;
+      --amber:#ffb84d; --line:#452b39; --shadow:0 10px 30px rgba(0,0,0,.35);
+      --arena-wait:#5a3040; --arena-go:#27ae60;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation-duration:.01ms!important;transition-duration:.01ms!important} }
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif;line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px 48px}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;border-radius:0 0 32px 32px;
+    background:linear-gradient(150deg,var(--rose) 0%,#f2708f 55%,#f79d7e 130%);
+    color:#fff;padding:34px 20px 26px;text-align:center}
+  .hero .hearts{position:absolute;inset:0;pointer-events:none;opacity:.35}
+  .hero .hearts span{position:absolute;animation:float 7s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-14px) rotate(8deg)}}
+  .hero h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(28px,7vw,42px);margin:0 0 4px;letter-spacing:.04em;position:relative}
+  .hero p.sub{margin:0 0 20px;opacity:.92;font-size:15px;position:relative}
+  .names{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;flex-wrap:wrap}
+  .names input{width:118px;text-align:center;font-weight:700;font-size:17px;color:var(--ink);
+    background:rgba(255,255,255,.95);border:2px solid transparent;border-radius:999px;padding:9px 12px;min-height:44px}
+  .names input:focus{border-color:#fff;outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.45)}
+  .names .amp{font-family:"Noto Serif TC",serif;font-size:22px;font-weight:900}
+  .hero .hint{font-size:12.5px;opacity:.85;margin:10px 0 0;position:relative}
+
+  /* ---------- nav ---------- */
+  nav.tabs{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(10px);padding:10px 0 8px;margin-bottom:6px}
+  nav.tabs .row{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px}
+  nav.tabs .row::-webkit-scrollbar{display:none}
+  nav.tabs a{flex:1 1 28%;text-align:center;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;
+    background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;
+    display:flex;align-items:center;justify-content:center;gap:6px}
+  nav.tabs a:active{transform:scale(.97)}
+
+  section.card{background:var(--surface);border:1.5px solid var(--line);border-radius:24px;
+    box-shadow:var(--shadow);padding:22px 18px;margin:16px 0;scroll-margin-top:76px}
+  .card h2{font-family:"Noto Serif TC",serif;font-size:23px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  .card h2 .ic{width:36px;height:36px;flex:none;border-radius:12px;background:var(--rose-soft);
+    display:grid;place-items:center;color:var(--rose-deep)}
+  .card h2 .ic svg{width:20px;height:20px}
+  .card .desc{color:var(--muted);font-size:14px;margin:0 0 16px}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:16px;
+    border-radius:999px;padding:12px 26px;min-height:48px;transition:transform .12s,opacity .12s}
+  .btn:active{transform:scale(.96)}
+  .btn.primary{background:var(--rose);color:#fff;box-shadow:0 8px 20px rgba(229,72,108,.35)}
+  .btn.ghost{background:var(--surface2);color:var(--ink);border:1.5px solid var(--line)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+
+  /* ---------- anniversary ---------- */
+  .anni-top{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+  .datepick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+  .datepick label{font-weight:700}
+  .datepick input[type=date]{font-size:16px;font-weight:700;background:var(--surface2);
+    border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;min-height:48px;color:var(--ink)}
+  .bigdays{font-family:"Noto Serif TC",serif;font-weight:900;line-height:1.1}
+  .bigdays .num{font-size:clamp(56px,16vw,84px);color:var(--rose)}
+  .bigdays .unit{font-size:22px}
+  .anni-empty{color:var(--muted);font-size:15px;padding:8px 0 2px}
+  .anni-empty .heart{font-size:44px;display:block;margin-bottom:6px;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+  .breakdown{font-size:15px;color:var(--muted)}
+  .breakdown b{color:var(--ink)}
+  .progress{width:100%;max-width:460px}
+  .progress .bar{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+  .progress .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--rose),#f79d7e);transition:width .8s ease}
+  .progress .cap{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:5px}
+  .miles{width:100%;max-width:560px;text-align:left;margin-top:6px}
+  .miles h3{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:700}
+  .mile{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1.5px solid var(--line);
+    border-radius:16px;margin-bottom:8px;background:var(--surface)}
+  .mile .dot{width:10px;height:10px;border-radius:50%;background:var(--rose);flex:none}
+  .mile .what{flex:1;font-weight:700}
+  .mile .when{color:var(--muted);font-size:13px}
+  .mile .cd{font-weight:900;color:var(--rose);white-space:nowrap}
+  .mile.today{border-color:var(--rose);background:var(--surface2)}
+  .err{color:var(--rose-deep);font-weight:700;font-size:14px;min-height:20px}
+
+  /* ---------- games ---------- */
+  .seg{display:flex;background:var(--surface2);border:1.5px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin-bottom:16px}
+  .seg button{flex:1;border-radius:999px;padding:10px 8px;font-weight:700;font-size:15px;min-height:44px;color:var(--muted)}
+  .seg button.on{background:var(--rose);color:#fff;box-shadow:0 4px 12px rgba(229,72,108,.35)}
+  .scorebar{display:flex;align-items:stretch;gap:10px;margin-bottom:14px}
+  .score{flex:1;text-align:center;border-radius:18px;padding:10px 6px;border:1.5px solid var(--line)}
+  .score.p1{background:var(--rose-soft)} .score.p2{background:var(--teal-soft)}
+  .score .who{font-size:13px;font-weight:700;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .score .pts{font-family:"Noto Serif TC",serif;font-size:34px;font-weight:900;line-height:1.15}
+  .score.mid{flex:.7;background:var(--surface2);display:flex;flex-direction:column;justify-content:center}
+  .score.mid .pts{font-size:17px;font-family:inherit}
+  .arena{position:relative;display:flex;border-radius:22px;overflow:hidden;border:1.5px solid var(--line);min-height:230px}
+  .arena button.side{flex:1;min-height:230px;font-weight:900;font-size:19px;color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 8px;
+    transition:background .15s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .arena .side small{font-weight:500;font-size:13px;opacity:.9}
+  .arena .side.left{background:#e5486c} .arena .side.right{background:#1f9d8f}
+  .arena.waiting .side{background:var(--arena-wait);color:var(--ink)}
+  .arena.go .side{background:var(--arena-go)}
+  .arena .status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+    background:rgba(0,0,0,.55);color:#fff;font-weight:900;font-size:17px;text-align:center;
+    padding:10px 18px;border-radius:999px;max-width:88%;line-height:1.4}
+  .arena .status:empty{display:none}
+  .gamenote{text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0;min-height:22px}
+  .gamenote b{color:var(--ink)}
+
+  .quiz-q{font-family:"Noto Serif TC",serif;font-size:clamp(21px,5.6vw,27px);font-weight:900;text-align:center;margin:6px 0 4px}
+  .quiz-turn{text-align:center;color:var(--muted);font-size:14.5px;margin:0 0 16px}
+  .quiz-turn b{color:var(--rose)}
+  .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .quiz-opts button{border:2px solid var(--line);background:var(--surface2);border-radius:20px;
+    padding:26px 10px;font-size:19px;font-weight:900;min-height:96px;transition:transform .12s,border-color .12s}
+  .quiz-opts button:active{transform:scale(.96);border-color:var(--rose)}
+  .quiz-opts button.picked-p1{border-color:var(--rose);background:var(--rose-soft)}
+  .quiz-opts button.picked-p2{border-color:var(--teal);background:var(--teal-soft)}
+  .quiz-opts button .tag{display:block;font-size:12.5px;font-weight:700;margin-top:6px;color:var(--muted)}
+  .quiz-prog{height:8px;background:var(--surface2);border-radius:999px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
+  .quiz-prog div{height:100%;background:var(--rose);border-radius:999px;transition:width .4s}
+  .pass{text-align:center;padding:26px 10px}
+  .pass .big{font-size:46px;display:block;margin-bottom:8px}
+  .pass p{margin:0 0 18px;font-size:17px}
+  .result{text-align:center;padding:10px 0}
+  .result .big{font-family:"Noto Serif TC",serif;font-size:clamp(30px,8vw,42px);font-weight:900;color:var(--rose);margin:4px 0}
+  .result p{color:var(--muted);margin:0 0 6px}
+  [hidden]{display:none!important}
+
+  /* ---------- draw (date / food) ---------- */
+  .stage{text-align:center;border:2px dashed var(--line);border-radius:22px;background:var(--surface2);
+    padding:26px 16px 22px;margin-bottom:16px}
+  .stage .label{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.14em}
+  .stage .pick{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(30px,8.5vw,44px);
+    line-height:1.25;margin:6px 0 2px;min-height:1.25em;word-break:break-word}
+  .stage .pick.spinning{color:var(--muted)}
+  .stage .pick.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+  .stage .sub{color:var(--muted);font-size:14px;min-height:21px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1.5px solid var(--line);
+    border-radius:999px;padding:7px 8px 7px 14px;font-size:15px;font-weight:500;min-height:40px;transition:all .15s}
+  .chip.hot{background:var(--rose);border-color:var(--rose);color:#fff;transform:scale(1.08)}
+  .chip.hot .x{color:#fff}
+  .chip .x{width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:15px;line-height:1;
+    display:grid;place-items:center;flex:none}
+  .chip .x:active{background:var(--rose-soft)}
+  .addrow{display:flex;gap:8px}
+  .addrow input{flex:1;min-width:0;background:var(--surface2);border:1.5px solid var(--line);
+    border-radius:999px;padding:11px 18px;font-size:16px;min-height:48px}
+  .addrow input::placeholder{color:var(--muted)}
+  .addrow .btn{flex:none;padding:11px 20px}
+  .veto{text-align:center;color:var(--muted);font-size:13.5px;margin:10px 0 0;min-height:19px}
+
+  /* ---------- connect ---------- */
+  .conn-status{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16.5px;
+    background:var(--surface2);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:14px}
+  .conn-status .dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:none}
+  .conn-status.waiting .dot{background:var(--amber);animation:pulse 1.4s ease-in-out infinite}
+  .conn-status.on .dot{background:var(--arena-go)}
+  .conn-status.off .dot{background:var(--rose)}
+  .conn-status small{display:block;font-weight:500;color:var(--muted);font-size:13px;line-height:1.45}
+  .steps{margin:0 0 16px;padding:0;list-style:none;counter-reset:step;display:grid;gap:8px}
+  .steps li{counter-increment:step;display:flex;gap:11px;align-items:flex-start;font-size:15px}
+  .steps li::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;
+    background:var(--rose);color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center;margin-top:1px}
+  .steps b{color:var(--rose-deep)}
+  .conn-grid{display:grid;gap:14px}
+  @media (min-width:640px){ .conn-grid{grid-template-columns:1fr 1fr} }
+  .conn-box{border:1.5px solid var(--line);border-radius:18px;padding:16px;background:var(--surface)}
+  .conn-box h3{margin:0 0 4px;font-size:16.5px}
+  .conn-box p{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .conn-box .btn{width:100%}
+  .code-input{width:100%;text-align:center;text-transform:uppercase;letter-spacing:.35em;font-weight:900;
+    font-size:22px;background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;
+    padding:12px 10px 12px 18px;min-height:54px;margin-bottom:10px;color:var(--ink)}
+  .code-input::placeholder{letter-spacing:.1em;font-size:15px;font-weight:500;color:var(--muted)}
+  .room-code{text-align:center;background:var(--surface2);border:2px dashed var(--rose);
+    border-radius:18px;padding:14px 10px;margin-bottom:12px}
+  .room-code .label{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.14em}
+  .room-code .code{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(34px,10vw,46px);
+    letter-spacing:.22em;color:var(--rose);line-height:1.2;user-select:all;-webkit-user-select:all}
+  .arena button.side:disabled{opacity:.55;cursor:default}
+  .arena button.side.mine{box-shadow:inset 0 0 0 4px rgba(255,255,255,.65)}
+  .quiz-opts button:disabled{opacity:.75;cursor:default}
+  .quiz-opts button.mine{border-color:var(--rose);background:var(--rose-soft)}
+
+  /* ---------- visual polish ---------- */
+  body{background:
+    radial-gradient(600px 300px at 15% -60px, var(--rose-soft), transparent 65%),
+    radial-gradient(700px 340px at 90% 240px, var(--teal-soft), transparent 65%),
+    var(--bg)}
+  .hero{background:linear-gradient(135deg,#d6335c 0%,#f2708f 45%,#f79d7e 80%,#f6b17a 115%);
+    background-size:180% 180%;animation:heroShift 14s ease-in-out infinite alternate;
+    padding-bottom:0}
+  @keyframes heroShift{0%{background-position:0% 40%}100%{background-position:100% 60%}}
+  .hero h1{text-shadow:0 2px 18px rgba(120,10,40,.35)}
+  .hero-art{display:block;width:100%;height:auto;margin-top:18px;position:relative}
+  section.card{transition:box-shadow .25s}
+  section.card:hover{box-shadow:0 16px 40px rgba(194,46,82,.16)}
+  .stage{background:
+    radial-gradient(320px 140px at 50% -40px, var(--rose-soft), transparent 70%),
+    var(--surface2)}
+  .stage .pick{color:var(--rose-deep)}
+  .btn.primary{background:linear-gradient(135deg,var(--rose),#f2708f)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .score .pts{transition:transform .2s}
+  .pips-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 2px 14px}
+  .pips{display:flex;gap:3px;font-size:17px;line-height:1}
+  .pips .pip{color:var(--line);transition:transform .25s,color .25s}
+  .pips .pip.full{color:var(--rose);transform:scale(1.18)}
+  #pips2{flex-direction:row-reverse}
+  #pips2 .pip.full{color:var(--teal)}
+  .pips-label{font-size:12px;color:var(--muted);font-weight:700;text-align:center}
+  .win-overlay{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;text-align:center;padding:16px;
+    background:radial-gradient(420px 240px at 50% 40%,rgba(255,214,224,.96),rgba(229,72,108,.94));
+    color:#fff;animation:winIn .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes winIn{0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:scale(1)}}
+  .win-overlay .trophy{font-size:52px;animation:pulse 1.6s ease-in-out infinite}
+  .win-overlay .win-name{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(26px,7vw,36px)}
+  .win-overlay .win-score{font-family:"Noto Serif TC",serif;font-weight:900;font-size:22px;opacity:.95}
+  .win-overlay .win-sub{font-size:14px;opacity:.9}
+  .grade-badge{display:inline-block;background:linear-gradient(135deg,var(--rose),#f79d7e);color:#fff;
+    font-weight:900;font-size:16px;border-radius:999px;padding:7px 20px;margin:6px 0 10px;
+    box-shadow:0 8px 20px rgba(229,72,108,.35)}
+  .chip{transition:transform .15s,background .15s,color .15s}
+  .mile{transition:transform .15s}
+  .mile:hover{transform:translateY(-1px)}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 16px 0;line-height:1.7}
+  footer .heart{color:var(--rose)}
+  @media (min-width:720px){
+    section.card{padding:28px 30px}
+    .arena,.arena button.side{min-height:260px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hearts" aria-hidden="true">
+    <span style="left:6%;top:16%;font-size:20px">♥</span>
+    <span style="left:16%;top:64%;font-size:14px;animation-delay:1.2s">♥</span>
+    <span style="right:8%;top:22%;font-size:24px;animation-delay:.6s">♥</span>
+    <span style="right:18%;top:68%;font-size:15px;animation-delay:2s">♥</span>
+    <span style="left:46%;top:8%;font-size:13px;animation-delay:1.6s">♥</span>
+  </div>
+  <h1>我們的小站</h1>
+  <p class="sub">紀念日、雙人小遊戲、約會與晚餐，一次搞定</p>
+  <div class="names">
+    <input id="name1" value="我" maxlength="8" aria-label="第一位的名字">
+    <span class="amp">&amp;</span>
+    <input id="name2" value="她" maxlength="8" aria-label="第二位的名字">
+  </div>
+  <p class="hint">名字可以改，整個小站都會跟著換</p>
+  <svg class="hero-art" viewBox="0 0 880 120" preserveAspectRatio="none" aria-hidden="true">
+    <circle cx="440" cy="86" r="34" fill="rgba(255,255,255,.28)"/>
+    <path d="M440 108c-16-13-26-21-26-32 0-8 6-13 13-13 6 0 11 3 13 8 2-5 7-8 13-8 7 0 13 5 13 13 0 11-10 19-26 32Z" fill="#fff"/>
+    <path d="M0 120 L0 84 Q140 48 300 76 T620 70 Q760 52 880 78 L880 120 Z" fill="rgba(255,255,255,.20)"/>
+    <path d="M0 120 L0 98 Q180 66 380 92 T880 96 L880 120 Z" fill="rgba(255,255,255,.34)"/>
+    <g fill="rgba(255,255,255,.85)">
+      <circle cx="352" cy="66" r="7"/><rect x="346" y="73" width="12" height="26" rx="6"/>
+      <circle cx="528" cy="66" r="7"/><rect x="522" y="73" width="12" height="26" rx="6"/>
+    </g>
+    <g fill="rgba(255,255,255,.75)">
+      <path d="M150 44c-7-6-11-9-11-14 0-3 3-6 6-6 2 0 4 1 5 3 1-2 3-3 5-3 3 0 6 3 6 6 0 5-4 8-11 14Z"/>
+      <path d="M726 36c-6-5-10-8-10-12 0-3 2-5 5-5 2 0 4 1 5 3 1-2 3-3 5-3 3 0 5 2 5 5 0 4-4 7-10 12Z"/>
+    </g>
+  </svg>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" aria-label="功能選單">
+    <div class="row">
+      <a href="#connect">雙人連線</a>
+      <a href="#anni">紀念日</a>
+      <a href="#games">雙人遊戲</a>
+      <a href="#date">約會抽籤</a>
+      <a href="#food">吃什麼</a>
+    </div>
+  </nav>
+
+  <!-- ============ 雙人連線 ============ -->
+  <section class="card" id="connect">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span>雙人即時連線</h2>
+    <p class="desc">兩個人各拿一支手機，開同一個小站即時互動：遊戲、抽籤、名字和紀念日都會同步。不連線也能一支手機同屏玩。</p>
+
+    <div class="conn-status" id="connStatus">
+      <span class="dot" aria-hidden="true"></span>
+      <span><span id="connStatusText">尚未連線</span><small id="connStatusDetail">照下面步驟連起來，就可以各用各的手機一起玩。</small></span>
+    </div>
+
+    <ol class="steps">
+      <li><span>其中一個人按 <b>「建立房間」</b>，會拿到一組 6 碼房間代碼。</span></li>
+      <li><span>把代碼傳給對方（LINE、私訊都可以），房主的手機<b>保持這個頁面開著</b>。</span></li>
+      <li><span>對方在自己的手機打開小站，輸入代碼按 <b>「加入房間」</b>。</span></li>
+      <li><span>看到 <b>「已連線」</b> 就完成了！之後任何一邊操作，另一邊馬上同步。</span></li>
+    </ol>
+
+    <div id="connSetup" class="conn-grid">
+      <div class="conn-box">
+        <h3>我是房主</h3>
+        <p>建立房間拿代碼，傳給對方。你的名字、紀念日和清單會同步過去（對方的清單也會合併進來）。</p>
+        <button class="btn primary" id="createRoom">建立房間</button>
+      </div>
+      <div class="conn-box">
+        <h3>我來加入</h3>
+        <p>輸入對方給你的 6 碼房間代碼，連上同一個版面。</p>
+        <input class="code-input" id="joinCode" maxlength="6" placeholder="輸入房間代碼" autocomplete="off" autocapitalize="characters" aria-label="房間代碼">
+        <button class="btn primary" id="joinRoom">加入房間</button>
+      </div>
+    </div>
+
+    <div id="connActive" hidden>
+      <div class="room-code" id="roomCodeBox">
+        <div class="label">房間代碼（傳給對方）</div>
+        <div class="code" id="roomCodeText">------</div>
+      </div>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn ghost" id="copyCode">複製代碼</button>
+        <button class="btn ghost" id="reconnectBtn" hidden>重新連線</button>
+        <button class="btn ghost" id="leaveRoom">離開房間</button>
+      </div>
+      <p class="gamenote" id="connNote"></p>
+    </div>
+  </section>
+
+  <!-- ============ 紀念日 ============ -->
+  <section class="card" id="anni">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>紀念日</h2>
+    <p class="desc">選你們在一起的那一天，天數和下一個紀念日馬上算給你看。</p>
+    <div class="anni-top">
+      <div class="datepick">
+        <label for="startDate">在一起的日期</label>
+        <input type="date" id="startDate">
+      </div>
+      <div class="err" id="anniErr" role="alert"></div>
+      <div id="anniEmpty" class="anni-empty">
+        <span class="heart" aria-hidden="true">💗</span>
+        還沒設定日期，選好上面那天就開始計時囉
+      </div>
+      <div id="anniBody" hidden>
+        <div class="bigdays">在一起第 <span class="num" id="dayCount">–</span> <span class="unit">天</span></div>
+        <p class="breakdown" id="breakdown"></p>
+        <div class="progress">
+          <div class="bar"><div class="fill" id="progFill" style="width:0%"></div></div>
+          <div class="cap"><span id="progFrom"></span><span id="progTo"></span></div>
+        </div>
+        <div class="miles">
+          <h3>即將到來的日子</h3>
+          <div id="mileList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 雙人遊戲 ============ -->
+  <section class="card" id="games">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.6A3 3 0 0 0 8.4 17l1.7-2h3.8l1.7 2a3 3 0 0 0 5.4-1.8l.9-4.6A4.7 4.7 0 0 0 17.3 5Z"/></svg></span>雙人小遊戲</h2>
+    <p class="desc" id="gamesDesc">沒連線時一支手機兩個人玩；連線後各用自己的手機即時對決。</p>
+    <div class="seg" role="tablist" aria-label="遊戲模式">
+      <button id="tabReact" class="on" role="tab" aria-selected="true">反應對決</button>
+      <button id="tabQuiz" role="tab" aria-selected="false">默契問答</button>
+    </div>
+
+    <!-- 反應對決 -->
+    <div id="paneReact">
+      <div class="scorebar">
+        <div class="score p1"><div class="who" data-p1>我</div><div class="pts" id="score1">0</div></div>
+        <div class="score mid"><div class="who">先拿 5 分獲勝</div><div class="pts" id="roundInfo">第 1 回合</div></div>
+        <div class="score p2"><div class="who" data-p2>她</div><div class="pts" id="score2">0</div></div>
+      </div>
+      <div class="pips-row" aria-hidden="true">
+        <div class="pips" id="pips1"></div>
+        <div class="pips-label">先集滿 5 顆愛心獲勝</div>
+        <div class="pips" id="pips2"></div>
+      </div>
+      <div class="arena" id="arena">
+        <button class="side left" id="side1"><span data-p1>我</span><small id="side1Hint">點這邊搶答</small></button>
+        <button class="side right" id="side2"><span data-p2>她</span><small id="side2Hint">點這邊搶答</small></button>
+        <div class="status" id="arenaStatus">準備好了嗎？</div>
+        <div class="win-overlay" id="winOverlay" hidden>
+          <div class="trophy" aria-hidden="true">🏆</div>
+          <div class="win-name" id="winName"></div>
+          <div class="win-score" id="winScore"></div>
+          <div class="win-sub">輸的人請飲料，這是規矩。</div>
+        </div>
+      </div>
+      <p class="gamenote" id="reactNote">按開始後等畫面變綠，先點到自己那邊的人得分。太早點會直接送對方一分！</p>
+      <div class="btnrow">
+        <button class="btn primary" id="reactStart">開始這一回合</button>
+        <button class="btn ghost" id="reactReset">比分歸零</button>
+      </div>
+    </div>
+
+    <!-- 默契問答 -->
+    <div id="paneQuiz" hidden>
+      <div class="quiz-prog"><div id="quizProg" style="width:0%"></div></div>
+      <div id="quizPlay">
+        <p class="quiz-q" id="quizQ"></p>
+        <p class="quiz-turn" id="quizTurn"></p>
+        <div class="quiz-opts">
+          <button id="quizA"></button>
+          <button id="quizB"></button>
+        </div>
+      </div>
+      <div id="quizPass" class="pass" hidden>
+        <span class="big" aria-hidden="true">🙈</span>
+        <p id="passText"></p>
+        <button class="btn primary" id="passBtn">換我回答</button>
+      </div>
+      <div id="quizReveal" hidden>
+        <p class="quiz-q" id="revealQ"></p>
+        <p class="quiz-turn" id="revealVerdict"></p>
+        <div class="quiz-opts">
+          <button id="revealA" disabled></button>
+          <button id="revealB" disabled></button>
+        </div>
+        <div class="btnrow"><button class="btn primary" id="quizNext">下一題</button></div>
+      </div>
+      <div id="quizResult" class="result" hidden>
+        <p>默契指數</p>
+        <div class="big" id="quizScore"></div>
+        <div class="grade-badge" id="quizGrade"></div>
+        <p id="quizVerdict"></p>
+        <div class="btnrow"><button class="btn primary" id="quizRestart">再玩一次</button></div>
+      </div>
+      <p class="gamenote" id="quizNote">輪流回答同一題，選一樣的就得分。回答時記得別讓對方偷看！</p>
+    </div>
+  </section>
+
+  <!-- ============ 約會抽籤 ============ -->
+  <section class="card" id="date">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>約會地點抽籤</h2>
+    <p class="desc">去哪約會吵不出結果？把命運交給抽籤。清單可以自己加減。</p>
+    <div class="stage">
+      <div class="label">今天去</div>
+      <div class="pick" id="datePick">？？？</div>
+      <div class="sub" id="dateSub">按下抽籤，馬上決定</div>
+    </div>
+    <div class="chips" id="dateChips"></div>
+    <div class="addrow">
+      <input id="dateAdd" placeholder="加一個想去的地方…" maxlength="16" aria-label="新增約會地點">
+      <button class="btn ghost" id="dateAddBtn">加入</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="dateDraw">抽籤決定</button>
+    </div>
+  </section>
+
+  <!-- ============ 吃什麼 ============ -->
+  <section class="card" id="food">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 3v18M18 3c-1.7 1.2-2.5 3.4-2.5 6 0 2 .8 3 2.5 3v9"/></svg></span>想吃什麼決定器</h2>
+    <p class="desc">「隨便」不是一種食物。抽到什麼吃什麼，不滿意可以行使否決權。</p>
+    <div class="stage">
+      <div class="label">今天吃</div>
+      <div class="pick" id="foodPick">？？？</div>
+      <div class="sub" id="foodSub">按下開抽，晚餐有著落</div>
+    </div>
+    <div class="chips" id="foodChips"></div>
+    <div class="addrow">
+      <input id="foodAdd" placeholder="加一個想吃的…" maxlength="16" aria-label="新增食物選項">
+      <button class="btn ghost" id="foodAddBtn">加入</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="foodDraw">開抽</button>
+      <button class="btn ghost" id="foodVeto" hidden>不要這個，再抽</button>
+      <button class="btn ghost" id="foodLock" hidden>就吃這個！</button>
+    </div>
+    <p class="veto" id="vetoNote"></p>
+  </section>
+
+  <footer>
+    <span class="heart">♥</span> 名字、日期和清單只在這次開啟期間保留，重新整理會回到預設；連線時會即時同步到對方手機。<br>
+    雙人連線使用開源函式庫 PeerJS（MIT 授權），兩支手機直接互連；愛心特效使用 canvas-confetti（MIT 授權）。
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function intIn(v, min, max, dflt){
+    var n = Math.floor(Number(v));
+    if (!isFinite(n)) return dflt;
+    return Math.min(max, Math.max(min, n));
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  /* ---------- 雙人連線（PeerJS P2P）核心狀態 ---------- */
+  var sync = {
+    peer: null, conn: null, role: null,      // role: "host" | "guest"
+    myPlayer: 0,                              // host = 1, guest = 2
+    code: "", connected: false, applying: false,
+    lastSeen: 0, pingTimer: null, intentionalLeave: false, createRetries: 0
+  };
+  function isOnline(){ return !!(sync.connected && sync.conn && sync.conn.open); }
+  function isHost(){ return sync.role === "host"; }
+  function sendMsg(obj){
+    if (sync.conn && sync.conn.open){ try { sync.conn.send(obj); } catch(e){} }
+  }
+  function setConnStatus(kind, text, detail){
+    var box = $("connStatus");
+    box.className = "conn-status" + (kind ? " " + kind : "");
+    $("connStatusText").textContent = text;
+    $("connStatusDetail").textContent = detail || "";
+  }
+
+  /* ---------- names ---------- */
+  var names = { p1: "我", p2: "她" };
+  function syncNames(){
+    names.p1 = $("name1").value.trim() || "我";
+    names.p2 = $("name2").value.trim() || "她";
+    document.querySelectorAll("[data-p1]").forEach(function(el){ el.textContent = names.p1; });
+    document.querySelectorAll("[data-p2]").forEach(function(el){ el.textContent = names.p2; });
+    if (typeof quiz !== "undefined" && quiz.state === "ask") renderQuizTurn();
+    if (!sync.applying) sendMsg({ t: "names", p1: names.p1, p2: names.p2 });
+  }
+  function applyNames(p1, p2){
+    sync.applying = true;
+    $("name1").value = String(p1 == null ? "" : p1).slice(0, 8);
+    $("name2").value = String(p2 == null ? "" : p2).slice(0, 8);
+    syncNames();
+    sync.applying = false;
+  }
+  $("name1").addEventListener("input", syncNames);
+  $("name2").addEventListener("input", syncNames);
+
+  /* ---------- confetti hearts ---------- */
+  function celebrate(big){
+    if (typeof confetti !== "function") return;
+    var colors = ["#e5486c", "#f79d7e", "#fbd9e1", "#1f9d8f"];
+    var heart = null;
+    try { heart = confetti.shapeFromText({ text: "♥", scalar: 2 }); } catch(e){}
+    var opts = { particleCount: big ? 130 : 70, spread: big ? 95 : 70, origin: { y: 0.65 }, colors: colors, disableForReducedMotion: true };
+    if (heart) opts.shapes = [heart, "circle"];
+    confetti(opts);
+    if (big) setTimeout(function(){
+      confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0, y: 0.7 }, colors: colors, shapes: opts.shapes, disableForReducedMotion: true });
+      confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1, y: 0.7 }, colors: colors, shapes: opts.shapes, disableForReducedMotion: true });
+    }, 220);
+  }
+
+  /* ================= 紀念日 ================= */
+  var DAY = 86400000;
+  function midnight(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function fmtDate(d){ return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate(); }
+  function addMonths(d, n){
+    var y = d.getFullYear() + Math.floor((d.getMonth()+n)/12);
+    var m = (d.getMonth()+n) % 12;
+    var last = new Date(y, m+1, 0).getDate();
+    return new Date(y, m, Math.min(d.getDate(), last));
+  }
+  function countdownText(days){
+    if (days === 0) return "就是今天！";
+    if (days === 1) return "就是明天";
+    return "還有 " + days + " 天";
+  }
+
+  function renderAnni(){
+    var val = $("startDate").value;
+    var err = $("anniErr");
+    if (!val){ $("anniEmpty").hidden = false; $("anniBody").hidden = true; err.textContent = ""; return; }
+    var parts = val.split("-").map(Number);
+    var start = new Date(parts[0], parts[1]-1, parts[2]);
+    var today = midnight(new Date());
+    var diff = Math.round((today - start) / DAY);
+    if (diff < 0){
+      err.textContent = "這個日期還沒到喔，選一個過去的日子吧。";
+      $("anniEmpty").hidden = false; $("anniBody").hidden = true; return;
+    }
+    err.textContent = "";
+    $("anniEmpty").hidden = true; $("anniBody").hidden = false;
+    var dayCount = diff + 1;
+    $("dayCount").textContent = dayCount;
+
+    // 年/月/日 breakdown
+    var y = 0; while (addMonths(start, (y+1)*12) <= today) y++;
+    var m = 0; while (addMonths(start, y*12 + m + 1) <= today) m++;
+    var anchor = addMonths(start, y*12 + m);
+    var d = Math.round((today - anchor) / DAY);
+    var bits = [];
+    if (y) bits.push("<b>" + y + "</b> 年");
+    if (m) bits.push("<b>" + m + "</b> 個月");
+    if (d || !bits.length) bits.push("<b>" + d + "</b> 天");
+    $("breakdown").innerHTML = "從 " + fmtDate(start) + " 到今天，一共 " + bits.join(" ") + "，每一 天都算數。".replace("每一 天","每一天");
+
+    // progress to next 100-day milestone
+    var next100 = Math.ceil(dayCount / 100) * 100;
+    if (next100 === dayCount) next100 += 0; // today is the milestone
+    var prev100 = next100 - 100;
+    var pct = Math.min(100, Math.max(0, (dayCount - prev100) / 100 * 100));
+    $("progFill").style.width = pct + "%";
+    $("progFrom").textContent = prev100 > 0 ? "第 " + prev100 + " 天" : "第 1 天";
+    $("progTo").textContent = "第 " + next100 + " 天";
+
+    // upcoming milestones
+    var miles = [];
+    // next 100-day (if today is exactly a milestone, celebrate it as today)
+    var m100day = (dayCount % 100 === 0) ? dayCount : Math.ceil(dayCount/100)*100;
+    var m100date = new Date(start.getTime() + (m100day-1)*DAY);
+    miles.push({ what: "在一起 " + m100day + " 天", date: m100date });
+    // next monthly anniversary
+    var monthsTotal = y*12 + m;
+    var nextMonthDate = addMonths(start, monthsTotal + 1);
+    if ((monthsTotal+1) % 12 !== 0)
+      miles.push({ what: "在一起 " + (monthsTotal+1) + " 個月", date: nextMonthDate });
+    // next yearly anniversary
+    var nextYearDate = addMonths(start, (y+1)*12);
+    miles.push({ what: "在一起 " + (y+1) + " 週年", date: nextYearDate });
+    // if today is a monthly/yearly anniversary, surface it
+    if (monthsTotal > 0 && addMonths(start, monthsTotal).getTime() === today.getTime()){
+      miles.push({ what: monthsTotal % 12 === 0 ? "在一起 " + (monthsTotal/12) + " 週年" : "在一起 " + monthsTotal + " 個月", date: today });
+    }
+    // special day-count milestones （520、1314、整千天）
+    [520, 1000, 1314, 2000, 3000, 5200, 10000].forEach(function(n){
+      if (n >= dayCount)
+        miles.push({ what: "在一起 " + n + " 天" + (n === 520 ? "（我愛你）" : n === 1314 ? "（一生一世）" : ""),
+                     date: new Date(start.getTime() + (n-1)*DAY) });
+    });
+    // fixed sweet days
+    var fixed = [
+      { what: "情人節", mo: 1, da: 14 },
+      { what: "白色情人節", mo: 2, da: 14 },
+      { what: "520 我愛你日", mo: 4, da: 20 },
+      { what: "聖誕節", mo: 11, da: 25 },
+      { what: "跨年夜", mo: 11, da: 31 }
+    ];
+    fixed.forEach(function(f){
+      var dt = new Date(today.getFullYear(), f.mo, f.da);
+      if (dt < today) dt = new Date(today.getFullYear()+1, f.mo, f.da);
+      miles.push({ what: f.what, date: dt });
+    });
+
+    miles.sort(function(a,b){ return a.date - b.date; });
+    var seen = {}, list = [];
+    miles.forEach(function(mi){
+      var key = mi.what + mi.date.getTime();
+      if (!seen[key] && list.length < 5){ seen[key] = 1; list.push(mi); }
+    });
+    $("mileList").innerHTML = list.map(function(mi){
+      var cd = Math.round((mi.date - today) / DAY);
+      return '<div class="mile' + (cd === 0 ? " today" : "") + '">' +
+        '<span class="dot"></span>' +
+        '<span class="what">' + mi.what + '<br><span class="when">' + fmtDate(mi.date) + '</span></span>' +
+        '<span class="cd">' + countdownText(cd) + '</span></div>';
+    }).join("");
+
+    if (dayCount % 100 === 0 || (monthsTotal > 0 && addMonths(start, monthsTotal).getTime() === today.getTime()))
+      celebrate(true);
+  }
+  $("startDate").addEventListener("change", function(){
+    renderAnni();
+    if (!sync.applying) sendMsg({ t: "date", value: $("startDate").value });
+  });
+  function applyDate(value){
+    sync.applying = true;
+    $("startDate").value = /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : "";
+    renderAnni();
+    sync.applying = false;
+  }
+  $("startDate").max = (function(){ var t = new Date();
+    return t.getFullYear() + "-" + String(t.getMonth()+1).padStart(2,"0") + "-" + String(t.getDate()).padStart(2,"0"); })();
+
+  /* ================= 反應對決 ================= */
+  var react = { state: "idle", s1: 0, s2: 0, round: 1, goAt: 0, timer: null, over: false };
+  var arena = $("arena"), arenaStatus = $("arenaStatus"), reactNote = $("reactNote");
+
+  function renderPips(id, score){
+    var html = "";
+    for (var i = 0; i < 5; i++) html += '<span class="pip' + (i < score ? " full" : "") + '">♥</span>';
+    $(id).innerHTML = html;
+  }
+  function syncArenaSides(){
+    var online = isOnline();
+    $("side1").disabled = online && sync.myPlayer !== 1;
+    $("side2").disabled = online && sync.myPlayer !== 2;
+    $("side1").classList.toggle("mine", online && sync.myPlayer === 1);
+    $("side2").classList.toggle("mine", online && sync.myPlayer === 2);
+    $("side1Hint").textContent = !online ? "點這邊搶答" : sync.myPlayer === 1 ? "這是你的位置，點這邊！" : "對方的位置";
+    $("side2Hint").textContent = !online ? "點這邊搶答" : sync.myPlayer === 2 ? "這是你的位置，點這邊！" : "對方的位置";
+    $("gamesDesc").textContent = online
+      ? "已連線！你和對方各用自己的手機，畫面即時同步。"
+      : "沒連線時一支手機兩個人玩；連線後各用自己的手機即時對決。";
+  }
+  function reactUI(){
+    $("score1").textContent = react.s1;
+    $("score2").textContent = react.s2;
+    renderPips("pips1", react.s1);
+    renderPips("pips2", react.s2);
+    $("roundInfo").textContent = react.over ? "比賽結束" : "第 " + react.round + " 回合";
+    $("reactStart").disabled = react.state === "waiting" || react.state === "go" || react.state === "tapped";
+    $("reactStart").textContent = react.over ? "再來一場" : (react.state === "idle" && react.round === 1 && !react.s1 && !react.s2 ? "開始這一回合" : "下一回合");
+    syncArenaSides();
+  }
+  function buildReactNote(r){
+    if (!r) return "";
+    var who = esc(r.player === 1 ? names.p1 : names.p2);
+    if (r.kind === "false") return who + " 搶跑，這一分送給 <b>" + esc(r.player === 1 ? names.p2 : names.p1) + "</b>。";
+    if (r.kind === "champ") return "🏆 <b>" + who + "</b> 以 " + react.s1 + " : " + react.s2 + " 獲勝，輸的人請飲料！";
+    return "<b>" + who + "</b> 反應時間約 " + (r.ms | 0) + " 毫秒，快如閃電。";
+  }
+  function reactSnapshot(phase){
+    return { t: "react", phase: phase, s1: react.s1, s2: react.s2, round: react.round,
+             over: react.over, result: react.lastResult || null };
+  }
+  function applyReactSnapshot(m){
+    clearTimeout(react.timer);
+    react.s1 = intIn(m.s1, 0, 99, 0); react.s2 = intIn(m.s2, 0, 99, 0);
+    react.round = intIn(m.round, 1, 99, 1); react.over = !!m.over;
+    if (m.phase === "waiting"){
+      react.state = "waiting"; arena.className = "arena waiting";
+      arenaStatus.textContent = "等綠燈…先點的人輸這一分！";
+      reactNote.innerHTML = "手指放好，盯著畫面…";
+      $("winOverlay").hidden = true;
+    } else if (m.phase === "go"){
+      react.state = "go"; react.goAt = performance.now();
+      arena.className = "arena go"; arenaStatus.textContent = "點！！";
+    } else {
+      react.state = "idle"; arena.className = "arena";
+      react.lastResult = (m.result && (m.result.player === 1 || m.result.player === 2) &&
+        ["win","false","champ"].indexOf(m.result.kind) !== -1)
+        ? { kind: m.result.kind, player: m.result.player, ms: intIn(m.result.ms, 0, 60000, 0) } : null;
+      arenaStatus.textContent = react.over && react.lastResult
+        ? (react.lastResult.player === 1 ? names.p1 : names.p2) + " 拿下整場！"
+        : react.lastResult
+          ? (react.lastResult.kind === "false"
+              ? (react.lastResult.player === 1 ? names.p1 : names.p2) + " 太早點了！"
+              : (react.lastResult.player === 1 ? names.p1 : names.p2) + " 贏了！")
+          : "準備好了嗎？";
+      reactNote.innerHTML = react.lastResult ? buildReactNote(react.lastResult)
+        : "連線對決：按開始後等畫面變綠，先點到自己那邊的人得分。太早點會直接送對方一分！";
+      if (react.over) showWinOverlay(); else $("winOverlay").hidden = true;
+      if (m.phase === "result" && react.over) celebrate(true);
+    }
+    reactUI();
+  }
+  function showWinOverlay(){
+    var champ = react.s1 >= 5 ? names.p1 : names.p2;
+    $("winName").textContent = champ + " 獲勝！";
+    $("winScore").textContent = react.s1 + " : " + react.s2;
+    $("winOverlay").hidden = false;
+  }
+  function reactResetLocal(){
+    clearTimeout(react.timer);
+    react = { state: "idle", s1: 0, s2: 0, round: 1, goAt: 0, timer: null, over: false, lastResult: null };
+    arena.className = "arena";
+    arenaStatus.textContent = "準備好了嗎？";
+    reactNote.innerHTML = isOnline()
+      ? "連線對決：按開始後等畫面變綠，先點到自己那邊的人得分。太早點會直接送對方一分！"
+      : "按開始後等畫面變綠，先點到自己那邊的人得分。太早點會直接送對方一分！";
+    $("winOverlay").hidden = true;
+    reactUI();
+  }
+  function reactStartRound(){
+    if (isOnline() && !isHost()){
+      sendMsg({ t: "reactStartIntent" });
+      reactNote.innerHTML = "已通知對方開始這一回合，等綠燈…";
+      $("reactStart").disabled = true;
+      return;
+    }
+    if (react.state === "waiting" || react.state === "go") return;
+    if (react.over){ react.s1 = 0; react.s2 = 0; react.round = 1; react.over = false; }
+    react.state = "waiting";
+    arena.className = "arena waiting";
+    arenaStatus.textContent = "等綠燈…先點的人輸這一分！";
+    reactNote.innerHTML = "手指放好，盯著畫面…";
+    $("winOverlay").hidden = true;
+    reactUI();
+    if (isOnline()) sendMsg(reactSnapshot("waiting"));
+    clearTimeout(react.timer);
+    react.timer = setTimeout(function(){
+      react.state = "go";
+      react.goAt = performance.now();
+      arena.className = "arena go";
+      arenaStatus.textContent = "點！！";
+      reactUI();
+      if (isOnline()) sendMsg(reactSnapshot("go"));
+    }, 1200 + Math.random() * 2600);
+  }
+  function reactTap(player){
+    if (isOnline() && player !== sync.myPlayer) return;
+    if (react.state !== "waiting" && react.state !== "go") return;
+    if (isOnline() && !isHost()){
+      // 房主判定勝負，確保兩邊結果一致
+      sendMsg({ t: "reactTap", phase: react.state });
+      react.state = "tapped";
+      arenaStatus.textContent = "已點！判定中…";
+      reactUI();
+      return;
+    }
+    hostReactTap(player);
+  }
+  function hostReactTap(player){
+    if (react.state === "waiting"){
+      clearTimeout(react.timer);
+      var winner = player === 1 ? 2 : 1;
+      react.state = "idle"; arena.className = "arena";
+      arenaStatus.textContent = (player === 1 ? names.p1 : names.p2) + " 太早點了！";
+      awardPoint(winner, { kind: "false", player: player });
+    } else if (react.state === "go"){
+      var ms = Math.round(performance.now() - react.goAt);
+      react.state = "idle"; arena.className = "arena";
+      arenaStatus.textContent = (player === 1 ? names.p1 : names.p2) + " 贏了！";
+      awardPoint(player, { kind: "win", player: player, ms: ms });
+    }
+  }
+  function awardPoint(player, result){
+    if (player === 1) react.s1++; else react.s2++;
+    react.lastResult = result;
+    reactNote.innerHTML = buildReactNote(result);
+    if (react.s1 >= 5 || react.s2 >= 5){
+      react.over = true;
+      var champ = react.s1 >= 5 ? names.p1 : names.p2;
+      arenaStatus.textContent = champ + " 拿下整場！";
+      react.lastResult = { kind: "champ", player: react.s1 >= 5 ? 1 : 2 };
+      reactNote.innerHTML = buildReactNote(react.lastResult);
+      showWinOverlay();
+      celebrate(true);
+    } else {
+      react.round++;
+    }
+    reactUI();
+    if (isOnline()) sendMsg(reactSnapshot("result"));
+  }
+  $("side1").addEventListener("pointerdown", function(e){ e.preventDefault(); reactTap(1); });
+  $("side2").addEventListener("pointerdown", function(e){ e.preventDefault(); reactTap(2); });
+  $("reactStart").addEventListener("click", reactStartRound);
+  $("reactReset").addEventListener("click", function(){
+    if (isOnline() && !isHost()){ sendMsg({ t: "reactResetIntent" }); return; }
+    reactResetLocal();
+    if (isOnline()) sendMsg(reactSnapshot("idle"));
+  });
+  reactUI();
+
+  /* ================= 默契問答 ================= */
+  var QUESTIONS = [
+    ["週末約會想去？", "海邊吹風", "山上看夜景"],
+    ["早餐吃什麼？", "蛋餅配豆漿", "漢堡配咖啡"],
+    ["旅行住宿選？", "溫泉旅館", "海景飯店"],
+    ["看電影選？", "催淚愛情片", "刺激動作片"],
+    ["下雨天待在家？", "一起煮火鍋", "窩著追劇"],
+    ["飲料必點？", "珍珠奶茶", "水果茶"],
+    ["寵物想養？", "貓咪", "狗狗"],
+    ["約會交通？", "騎機車兜風", "搭捷運散步"],
+    ["慶祝紀念日？", "吃大餐", "去旅行"],
+    ["睡前習慣？", "聊聊天再睡", "滑手機到睡著"],
+    ["逛街先逛？", "服飾店", "美食街"],
+    ["運動一起？", "打羽球", "去游泳"],
+    ["甜點選？", "冰淇淋", "蛋糕"],
+    ["拍照風格？", "搞怪自拍", "文青美照"],
+    ["未來想住？", "熱鬧市區", "安靜郊區"],
+    ["吵架和好方式？", "先抱一個", "吃頓好吃的"],
+    ["假日睡到？", "自然醒再說", "早起吃早餐"],
+    ["逛夜市必吃？", "雞排", "蚵仔煎"],
+    ["手機桌布是？", "我們的合照", "風景照"],
+    ["一起看劇選？", "韓劇", "日劇"],
+    ["運動後吃？", "蛋白質大餐", "冰冰的飲料"],
+    ["旅行行程？", "排好排滿", "隨走隨看"],
+    ["下班後想？", "回家耍廢", "出門走走"],
+    ["唱 KTV 必點？", "情歌對唱", "嗨歌熱場"],
+    ["冬天必備？", "火鍋", "薑母鴨"],
+    ["夏天必備？", "剉冰", "冰淇淋"],
+    ["禮物喜歡？", "實用的", "有紀念意義的"],
+    ["約會遲到時？", "先傳訊息道歉", "帶杯飲料賠罪"],
+    ["一起存錢為了？", "出國旅行", "買房子"],
+    ["週五晚上？", "吃大餐慶祝", "回家追劇"],
+    ["拍照誰拿手機？", "我", "對方"],
+    ["睡覺搶被子？", "我贏", "對方贏"]
+  ];
+  var quiz = { state: "idle", order: [], orderIdx: [], idx: 0, turn: 1, ans: [null, null], score: 0, streak: 0 };
+  var QUIZ_LEN = 10;
+
+  function shuffled(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function quizStart(){
+    var idxs = shuffled(QUESTIONS.map(function(_, i){ return i; })).slice(0, QUIZ_LEN);
+    quiz = { state: "ask", orderIdx: idxs, order: idxs.map(function(i){ return QUESTIONS[i]; }),
+             idx: 0, turn: 1, ans: [null, null], score: 0, streak: 0 };
+    showQuizPane("play");
+    renderQuizQ();
+  }
+  function quizSnapshot(){
+    var reveal = quiz.state === "reveal" || quiz.state === "done";
+    return { t: "quiz", state: quiz.state, orderIdx: quiz.orderIdx, idx: quiz.idx,
+             ans: reveal ? quiz.ans.slice() : quiz.ans.map(function(a){ return a ? -1 : null; }),
+             score: quiz.score, streak: quiz.streak };
+  }
+  function applyQuizSnapshot(m){
+    if (!Array.isArray(m.orderIdx) || m.orderIdx.length !== QUIZ_LEN) return;
+    var orderIdx = m.orderIdx.map(function(i){ return intIn(i, 0, QUESTIONS.length - 1, 0); });
+    if (["ask","reveal","done"].indexOf(m.state) === -1) return;
+    var myAns = isOnline() ? quiz.ans[sync.myPlayer - 1] : null;
+    quiz.orderIdx = orderIdx;
+    quiz.order = orderIdx.map(function(i){ return QUESTIONS[i]; });
+    quiz.idx = intIn(m.idx, 0, QUIZ_LEN - 1, 0);
+    quiz.score = intIn(m.score, 0, QUIZ_LEN, 0);
+    quiz.streak = intIn(m.streak, 0, QUIZ_LEN, 0);
+    quiz.ans = (Array.isArray(m.ans) ? m.ans : []).slice(0, 2).map(function(a){
+      return (a === 1 || a === 2 || a === -1) ? a : null;
+    });
+    while (quiz.ans.length < 2) quiz.ans.push(null);
+    // 未揭曉時對方答案以 -1 遮罩，保留自己已選的答案
+    if (quiz.ans[sync.myPlayer - 1] === -1 && myAns) quiz.ans[sync.myPlayer - 1] = myAns;
+    quiz.state = m.state;
+    if (quiz.state === "ask"){ showQuizPane("play"); renderQuizQ(); }
+    else if (quiz.state === "reveal"){ renderQuizReveal(); }
+    else if (quiz.state === "done"){ renderQuizResult(); }
+  }
+  function showQuizPane(which){
+    $("quizPlay").hidden = which !== "play";
+    $("quizPass").hidden = which !== "pass";
+    $("quizReveal").hidden = which !== "reveal";
+    $("quizResult").hidden = which !== "result";
+  }
+  function curQ(){ return quiz.order[quiz.idx]; }
+  function renderQuizTurn(){
+    if (isOnline()){
+      var mine = quiz.ans[sync.myPlayer - 1];
+      var theirs = quiz.ans[sync.myPlayer === 1 ? 1 : 0];
+      $("quizTurn").innerHTML = "第 " + (quiz.idx+1) + " / " + QUIZ_LEN + " 題・" + (
+        mine ? (theirs ? "兩邊都答好了，揭曉中…" : "你選好了，等對方回答…")
+             : "換你回答，選一個！（對方也在自己的手機上選）");
+      $("quizNote").textContent = "連線模式：兩人同時作答，都選完才會揭曉，看你們多有默契。";
+      return;
+    }
+    var who = quiz.turn === 1 ? names.p1 : names.p2;
+    $("quizTurn").innerHTML = "第 " + (quiz.idx+1) + " / " + QUIZ_LEN + " 題・換 <b>" + esc(who) + "</b> 回答（別偷看！）";
+    $("quizNote").textContent = "輪流回答同一題，選一樣的就得分。回答時記得別讓對方偷看！";
+  }
+  function renderQuizQ(){
+    var q = curQ();
+    if (!q) return;
+    $("quizQ").textContent = q[0];
+    $("quizA").textContent = q[1];
+    $("quizB").textContent = q[2];
+    var mine = isOnline() ? quiz.ans[sync.myPlayer - 1] : null;
+    $("quizA").disabled = !!mine;
+    $("quizB").disabled = !!mine;
+    $("quizA").className = mine === 1 ? "mine" : "";
+    $("quizB").className = mine === 2 ? "mine" : "";
+    $("quizProg").style.width = (quiz.idx / QUIZ_LEN * 100) + "%";
+    renderQuizTurn();
+  }
+  function renderQuizReveal(){
+    var q = curQ(), match = quiz.ans[0] === quiz.ans[1];
+    $("revealQ").textContent = q[0];
+    $("revealVerdict").innerHTML = match
+      ? "💘 選得一模一樣！默契 +1" + (quiz.streak >= 3 ? "（連續 " + quiz.streak + " 題命中！）" : "")
+      : "這題沒對上，沒關係，下一題討回來。";
+    [1, 2].forEach(function(opt){
+      var btn = opt === 1 ? $("revealA") : $("revealB");
+      var tags = [];
+      if (quiz.ans[0] === opt) tags.push(names.p1 + " 選這個");
+      if (quiz.ans[1] === opt) tags.push(names.p2 + " 選這個");
+      btn.innerHTML = "";
+      btn.appendChild(document.createTextNode(q[opt]));
+      if (tags.length){
+        var s = document.createElement("span"); s.className = "tag"; s.textContent = tags.join("・");
+        btn.appendChild(s);
+      }
+      btn.className = quiz.ans[0] === opt ? "picked-p1" : quiz.ans[1] === opt ? "picked-p2" : "";
+    });
+    $("quizProg").style.width = ((quiz.idx + 1) / QUIZ_LEN * 100) + "%";
+    $("quizNext").textContent = quiz.idx + 1 >= QUIZ_LEN ? "看結果" : "下一題";
+    showQuizPane("reveal");
+  }
+  function renderQuizResult(){
+    $("quizScore").textContent = quiz.score + " / " + QUIZ_LEN;
+    var grade = quiz.score >= 9 ? "心有靈犀" : quiz.score >= 7 ? "默契超好"
+      : quiz.score >= 5 ? "漸入佳境" : quiz.score >= 3 ? "互補型情侶" : "歡喜冤家";
+    var v = quiz.score >= 9 ? "你們根本是同一個人吧，連想什麼都一樣。"
+      : quiz.score >= 7 ? "默契超好，難怪會在一起。"
+      : quiz.score >= 5 ? "不錯喔，還有很多可以一起探索的。"
+      : quiz.score >= 3 ? "差異就是樂趣來源，互補得很剛好。"
+      : "完全相反的兩個人——這樣才有聊不完的話題！";
+    $("quizGrade").textContent = grade;
+    $("quizVerdict").textContent = v;
+    $("quizProg").style.width = "100%";
+    showQuizPane("result");
+  }
+  function quizAnswer(choice){
+    if (quiz.state !== "ask") return;
+    if (isOnline()){
+      if (quiz.ans[sync.myPlayer - 1]) return;
+      quiz.ans[sync.myPlayer - 1] = choice;
+      renderQuizQ();
+      if (isHost()){ maybeRevealQuiz(); }
+      else sendMsg({ t: "quizAns", idx: quiz.idx, choice: choice });
+      return;
+    }
+    quiz.ans[quiz.turn - 1] = choice;
+    if (quiz.turn === 1){
+      quiz.state = "pass";
+      $("passText").innerHTML = esc(names.p1) + " 回答好了。<br>把手機交給 <b>" + esc(names.p2) + "</b>，不准偷看剛剛的答案！";
+      showQuizPane("pass");
+    } else {
+      settleQuizReveal();
+    }
+  }
+  function settleQuizReveal(){
+    quiz.state = "reveal";
+    var match = quiz.ans[0] === quiz.ans[1];
+    if (match){ quiz.score++; quiz.streak++; } else quiz.streak = 0;
+    renderQuizReveal();
+    if (match) celebrate(false);
+  }
+  function maybeRevealQuiz(){  // 房主：兩邊都答完才揭曉並同步
+    if (quiz.ans[0] && quiz.ans[1]){
+      settleQuizReveal();
+      sendMsg(quizSnapshot());
+    } else {
+      renderQuizQ();
+      sendMsg(quizSnapshot());
+    }
+  }
+  function quizAdvance(){  // 房主或同屏模式推進
+    if (quiz.idx + 1 >= QUIZ_LEN){
+      quiz.state = "done";
+      renderQuizResult();
+      if (quiz.score >= 7) celebrate(true);
+    } else {
+      quiz.idx++; quiz.turn = 1; quiz.ans = [null, null]; quiz.state = "ask";
+      showQuizPane("play"); renderQuizQ();
+    }
+    if (isOnline()) sendMsg(quizSnapshot());
+  }
+  $("quizA").addEventListener("click", function(){ quizAnswer(1); });
+  $("quizB").addEventListener("click", function(){ quizAnswer(2); });
+  $("passBtn").addEventListener("click", function(){
+    quiz.turn = 2; quiz.state = "ask";
+    showQuizPane("play"); renderQuizQ();
+  });
+  $("quizNext").addEventListener("click", function(){
+    if (isOnline() && !isHost()){ sendMsg({ t: "quizNext" }); $("quizNext").disabled = true;
+      setTimeout(function(){ $("quizNext").disabled = false; }, 1500); return; }
+    quizAdvance();
+  });
+  $("quizRestart").addEventListener("click", function(){
+    if (isOnline() && !isHost()){ sendMsg({ t: "quizRestart" }); return; }
+    quizStart();
+    if (isOnline()) sendMsg(quizSnapshot());
+  });
+  quizStart();
+
+  /* game tabs */
+  function setTab(which){
+    $("tabReact").classList.toggle("on", which === "react");
+    $("tabQuiz").classList.toggle("on", which === "quiz");
+    $("tabReact").setAttribute("aria-selected", which === "react");
+    $("tabQuiz").setAttribute("aria-selected", which === "quiz");
+    $("paneReact").hidden = which !== "react";
+    $("paneQuiz").hidden = which !== "quiz";
+  }
+  $("tabReact").addEventListener("click", function(){ setTab("react"); });
+  $("tabQuiz").addEventListener("click", function(){ setTab("quiz"); });
+
+  /* ================= 抽籤（共用） ================= */
+  function makeDrawer(cfg){
+    var items = cfg.defaults.slice();
+    var spinning = false, lastPick = null, vetoes = 0;
+
+    function renderChips(hotIdx){
+      var box = $(cfg.chips);
+      box.innerHTML = "";
+      items.forEach(function(item, i){
+        var chip = document.createElement("span");
+        chip.className = "chip" + (i === hotIdx ? " hot" : "");
+        chip.appendChild(document.createTextNode(item));
+        var x = document.createElement("button");
+        x.className = "x"; x.textContent = "✕";
+        x.setAttribute("aria-label", "移除 " + item);
+        x.addEventListener("click", function(){
+          if (spinning) return;
+          items.splice(i, 1);
+          if (lastPick === item) lastPick = null;
+          renderChips(-1);
+          updateDrawBtn();
+          if (cfg.onItems) cfg.onItems(items.slice());
+        });
+        chip.appendChild(x);
+        box.appendChild(chip);
+      });
+    }
+    function updateDrawBtn(){
+      $(cfg.draw).disabled = spinning || items.length === 0;
+      if (items.length === 0) $(cfg.sub).textContent = "清單空了，先加幾個選項吧";
+    }
+    function addItem(){
+      var input = $(cfg.add);
+      var v = input.value.trim();
+      if (!v) return;
+      if (items.indexOf(v) !== -1){ $(cfg.sub).textContent = "「" + v + "」已經在清單裡了"; input.value = ""; return; }
+      items.push(v); input.value = "";
+      if (cfg.onItems) cfg.onItems(items.slice());
+      renderChips(items.length - 1);
+      setTimeout(function(){ renderChips(-1); }, 600);
+      updateDrawBtn();
+      if (items.length === 1) $(cfg.sub).textContent = cfg.readySub;
+    }
+    $(cfg.addBtn).addEventListener("click", addItem);
+    $(cfg.add).addEventListener("keydown", function(e){ if (e.key === "Enter") addItem(); });
+
+    function draw(excludeLast, forcedItem){
+      if (spinning || items.length === 0) return;
+      var pool = items.map(function(_, i){ return i; });
+      if (excludeLast && lastPick && items.length > 1)
+        pool = pool.filter(function(i){ return items[i] !== lastPick; });
+      var target = forcedItem != null ? items.indexOf(forcedItem)
+                                     : pool[Math.floor(Math.random() * pool.length)];
+      if (target < 0) return;
+      if (forcedItem == null && cfg.onDraw) cfg.onDraw(items[target], items.slice());
+      spinning = true; updateDrawBtn();
+      if (cfg.onSpinStart) cfg.onSpinStart();
+      var pickEl = $(cfg.pick);
+      pickEl.classList.remove("pop"); pickEl.classList.add("spinning");
+      $(cfg.sub).textContent = cfg.spinSub;
+      var steps = 14 + Math.floor(Math.random() * 4), step = 0, delay = 45;
+      (function tick(){
+        var idx = step === steps ? target : Math.floor(Math.random() * items.length);
+        pickEl.textContent = items[idx];
+        renderChips(idx);
+        if (step === steps){
+          spinning = false;
+          lastPick = items[target];
+          pickEl.classList.remove("spinning");
+          pickEl.classList.add("pop");
+          $(cfg.sub).textContent = cfg.doneSub(lastPick);
+          updateDrawBtn();
+          celebrate(false);
+          if (cfg.onDone) cfg.onDone(lastPick);
+          return;
+        }
+        step++;
+        delay *= 1.12;
+        setTimeout(tick, delay);
+      })();
+    }
+    $(cfg.draw).addEventListener("click", function(){ draw(false); });
+    renderChips(-1); updateDrawBtn();
+    return {
+      draw: draw,
+      spinTo: function(item){ draw(false, item); },
+      getItems: function(){ return items.slice(); },
+      setItems: function(newItems){
+        if (!Array.isArray(newItems)) return;
+        items = newItems.filter(function(x){ return typeof x === "string" && x; })
+                        .map(function(x){ return x.slice(0, 16); }).slice(0, 40);
+        if (!spinning) renderChips(-1);
+        updateDrawBtn();
+      },
+      setPick: function(item, subText){
+        lastPick = item || null;
+        if (item){ $(cfg.pick).textContent = item; }
+        if (subText) $(cfg.sub).textContent = subText;
+      },
+      isSpinning: function(){ return spinning; },
+      getLast: function(){ return lastPick; },
+      bumpVeto: function(){ return ++vetoes; },
+      resetVeto: function(){ vetoes = 0; }
+    };
+  }
+
+  var dateDrawer = makeDrawer({
+    chips: "dateChips", add: "dateAdd", addBtn: "dateAddBtn", draw: "dateDraw",
+    pick: "datePick", sub: "dateSub",
+    defaults: ["夜市散步", "海邊看夕陽", "咖啡廳聊天", "看場電影", "動物園", "逛書店",
+               "公園野餐", "泡溫泉", "唱 KTV", "博物館", "河濱騎腳踏車", "拍貼機",
+               "水族館", "老街吃小吃", "山上看夜景", "手作體驗課", "海邊騎車", "逛市集"],
+    onItems: function(items){ sendMsg({ t: "items", kind: "date", items: items }); },
+    onDraw: function(item, items){ sendMsg({ t: "draw", kind: "date", item: item, items: items }); },
+    readySub: "按下抽籤，馬上決定",
+    spinSub: "命運轉動中…",
+    doneSub: function(p){ return "就去「" + p + "」，不准反悔！"; }
+  });
+
+  var foodDrawer = makeDrawer({
+    chips: "foodChips", add: "foodAdd", addBtn: "foodAddBtn", draw: "foodDraw",
+    pick: "foodPick", sub: "foodSub",
+    defaults: ["牛肉麵", "火鍋", "壽司", "義大利麵", "鹽酥雞", "滷肉飯",
+               "拉麵", "早午餐", "燒烤", "咖哩飯", "水餃", "披薩",
+               "韓式炸雞", "泰式料理", "港式飲茶", "鐵板燒", "便當", "粥品"],
+    onItems: function(items){ sendMsg({ t: "items", kind: "food", items: items }); },
+    onDraw: function(item, items){ sendMsg({ t: "draw", kind: "food", item: item, items: items }); },
+    readySub: "按下開抽，晚餐有著落",
+    spinSub: "胃在期待了…",
+    doneSub: function(p){ return "今天吃「" + p + "」，口水先擦一下。"; },
+    onSpinStart: function(){ $("foodVeto").hidden = true; $("foodLock").hidden = true; },
+    onDone: function(){ $("foodVeto").hidden = false; $("foodLock").hidden = false; }
+  });
+
+  function applyFoodVetoNote(n){
+    $("vetoNote").textContent = n >= 3
+      ? "已經否決 " + n + " 次了，命運表示很無奈，下一抽就定案吧。"
+      : "已行使否決權 " + n + " 次，重新抽一個（不會抽到剛剛那個）。";
+  }
+  function applyFoodLock(pick){
+    $("foodSub").textContent = "定案！今天就吃「" + pick + "」，開動啦。";
+    $("vetoNote").textContent = "";
+    $("foodVeto").hidden = true; $("foodLock").hidden = true;
+    foodDrawer.resetVeto();
+    celebrate(true);
+  }
+  $("foodVeto").addEventListener("click", function(){
+    var n = foodDrawer.bumpVeto();
+    applyFoodVetoNote(n);
+    sendMsg({ t: "foodVeto", n: n });
+    foodDrawer.draw(true);
+  });
+  $("foodLock").addEventListener("click", function(){
+    var pick = foodDrawer.getLast();
+    if (!pick) return;
+    sendMsg({ t: "foodLock", pick: pick });
+    applyFoodLock(pick);
+  });
+
+  /* ================= 雙人連線邏輯（PeerJS） ================= */
+  var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  function genCode(){
+    var c = "";
+    for (var i = 0; i < 6; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return c;
+  }
+  function peerIdFor(code){ return "qinglu-xiaozhan-" + code.toLowerCase(); }
+
+  function showConnActive(){
+    $("connSetup").hidden = true;
+    $("connActive").hidden = false;
+    $("roomCodeText").textContent = sync.code || "------";
+    $("roomCodeBox").querySelector(".label").textContent =
+      isHost() ? "房間代碼（傳給對方）" : "你加入的房間代碼";
+  }
+  function showConnSetup(){
+    $("connSetup").hidden = false;
+    $("connActive").hidden = true;
+    $("createRoom").disabled = false;
+    $("joinRoom").disabled = false;
+  }
+  function roleText(){
+    return isHost() ? "你是房主（" + names.p1 + "），對方是 " + names.p2 + "。"
+                    : "你加入了房間（" + names.p2 + "），房主是 " + names.p1 + "。";
+  }
+
+  function snapshotMsg(){
+    return { t: "snapshot", p1: names.p1, p2: names.p2, date: $("startDate").value,
+             dateItems: dateDrawer.getItems(), foodItems: foodDrawer.getItems(),
+             datePick: dateDrawer.getLast(), foodPick: foodDrawer.getLast(),
+             react: reactSnapshot(react.over ? "result" : "idle"), quiz: quizSnapshot() };
+  }
+  function applySnapshot(m){
+    applyNames(m.p1, m.p2);
+    applyDate(m.date);
+    dateDrawer.setItems(m.dateItems);
+    foodDrawer.setItems(m.foodItems);
+    if (m.datePick) dateDrawer.setPick(m.datePick, "就去「" + m.datePick + "」，不准反悔！");
+    if (m.foodPick){ foodDrawer.setPick(m.foodPick, "今天吃「" + m.foodPick + "」，口水先擦一下。");
+                     $("foodVeto").hidden = false; $("foodLock").hidden = false; }
+    if (m.react) applyReactSnapshot(m.react);
+    if (m.quiz) applyQuizSnapshot(m.quiz);
+    setConnStatus("on", "已連線，兩邊同步中", roleText() + "任何一邊操作，另一邊馬上看到。");
+  }
+
+  function onConnected(){
+    sync.connected = true;
+    sync.everConnected = true;
+    sync.stale = false;
+    sync.lastSeen = Date.now();
+    showConnActive();
+    $("reconnectBtn").hidden = true;
+    setConnStatus("on", "已連線，兩邊同步中", roleText() + "任何一邊操作，另一邊馬上看到。");
+    $("connNote").textContent = "遊戲已重新開局：反應對決各點自己那邊，默契問答同時作答。保持這個頁面開著不要關喔。";
+    startPing();
+    if (isHost()){
+      reactResetLocal();
+      quizStart();
+      sync.helloDone = false;
+      setTimeout(function(){ if (isOnline() && !sync.helloDone) sendMsg(snapshotMsg()); }, 900);
+    } else {
+      sendMsg({ t: "hello", p1: names.p1, p2: names.p2, date: $("startDate").value,
+                dateItems: dateDrawer.getItems(), foodItems: foodDrawer.getItems() });
+    }
+    reactUI();
+  }
+
+  function onConnClosed(reason){
+    var wasConnected = sync.connected;
+    sync.connected = false;
+    stopPing();
+    if (sync.intentionalLeave) return;
+    if (!wasConnected && !sync.everConnected) return; // 加入失敗由 error 處理
+    // 回到同屏模式，設定保留、遊戲重新開局
+    reactResetLocal();
+    quizStart();
+    if (isHost()){
+      setConnStatus("off", "對方離線了", "房間還開著（代碼 " + sync.code + "），對方用同一組代碼就能重新加入。");
+      $("connNote").textContent = reason || "等對方重新加入中，你的頁面保持開著就好。";
+      $("reconnectBtn").hidden = true;
+    } else {
+      setConnStatus("off", "和對方斷線了", "可能是對方關掉頁面或網路不穩。按「重新連線」用同一組代碼再連一次。");
+      $("connNote").textContent = reason || "";
+      $("reconnectBtn").hidden = false;
+    }
+    showConnActive();
+    reactUI();
+  }
+
+  function handleMessage(m){
+    if (!m || typeof m.t !== "string") return;
+    sync.lastSeen = Date.now();
+    if (sync.stale && sync.connected){
+      sync.stale = false;
+      setConnStatus("on", "已連線，兩邊同步中", roleText() + "任何一邊操作，另一邊馬上看到。");
+    }
+    switch (m.t){
+      case "ping": sendMsg({ t: "pong" }); break;
+      case "pong": break;
+      case "bye": onConnClosed("對方離開了房間。"); break;
+      case "hello":
+        if (!isHost()) break;
+        sync.helloDone = true;
+        // 合併清單（聯集），房主沒設定的名字/日期採用對方的
+        [["date", dateDrawer, m.dateItems], ["food", foodDrawer, m.foodItems]].forEach(function(cfg){
+          var mine = cfg[1].getItems(), merged = mine.slice();
+          (m[cfg[0] === "date" ? "dateItems" : "foodItems"] || []).forEach(function(x){
+            if (merged.indexOf(x) === -1) merged.push(x);
+          });
+          cfg[1].setItems(merged);
+        });
+        if (names.p1 === "我" && names.p2 === "她" && (m.p1 !== "我" || m.p2 !== "她")) applyNames(m.p1, m.p2);
+        if (!$("startDate").value && m.date) applyDate(m.date);
+        sendMsg(snapshotMsg());
+        break;
+      case "snapshot": applySnapshot(m); break;
+      case "names": applyNames(m.p1, m.p2); break;
+      case "date": applyDate(m.value); break;
+      case "items": (m.kind === "date" ? dateDrawer : foodDrawer).setItems(m.items); break;
+      case "draw": {
+        var d = m.kind === "date" ? dateDrawer : foodDrawer;
+        d.setItems(m.items);
+        if (typeof m.item === "string") d.spinTo(m.item.slice(0, 16));
+        break;
+      }
+      case "foodVeto": applyFoodVetoNote(intIn(m.n, 0, 99, 0)); break;
+      case "foodLock": if (typeof m.pick === "string") applyFoodLock(m.pick.slice(0, 16)); break;
+      case "react": applyReactSnapshot(m); break;
+      case "reactStartIntent": if (isHost()) reactStartRound(); break;
+      case "reactTap": if (isHost()) hostReactTap(2); break;
+      case "reactResetIntent":
+        if (isHost()){ reactResetLocal(); sendMsg(reactSnapshot("idle")); }
+        break;
+      case "quiz": applyQuizSnapshot(m); break;
+      case "quizAns":
+        if (isHost() && intIn(m.idx, -1, 99, -1) === quiz.idx && (m.choice === 1 || m.choice === 2) && !quiz.ans[1]){
+          quiz.ans[1] = m.choice;
+          maybeRevealQuiz();
+        }
+        break;
+      case "quizNext": if (isHost() && quiz.state === "reveal") quizAdvance(); break;
+      case "quizRestart":
+        if (isHost()){ quizStart(); sendMsg(quizSnapshot()); }
+        break;
+    }
+  }
+
+  function setupConn(conn){
+    sync.conn = conn;
+    conn.on("open", onConnected);
+    conn.on("data", handleMessage);
+    conn.on("close", function(){ onConnClosed(); });
+    conn.on("error", function(){ onConnClosed(); });
+  }
+
+  function startPing(){
+    stopPing();
+    sync.pingTimer = setInterval(function(){
+      if (!isOnline()) return;
+      sendMsg({ t: "ping" });
+      if (!sync.stale && Date.now() - sync.lastSeen > 20000){
+        sync.stale = true;
+        setConnStatus("off", "對方可能離線", "對方可能切到背景或網路不穩，回到頁面會自動恢復同步。");
+      }
+    }, 5000);
+  }
+  function stopPing(){ if (sync.pingTimer){ clearInterval(sync.pingTimer); sync.pingTimer = null; } }
+
+  function peerUnavailable(){
+    setConnStatus("off", "連線模組載入失敗", "請檢查網路後重新整理頁面再試一次。");
+  }
+
+  function createRoom(){
+    if (typeof Peer === "undefined"){ peerUnavailable(); return; }
+    sync.role = "host"; sync.myPlayer = 1;
+    sync.code = genCode();
+    sync.intentionalLeave = false; sync.everConnected = false;
+    $("createRoom").disabled = true; $("joinRoom").disabled = true;
+    setConnStatus("waiting", "建立房間中…", "正在產生房間代碼。");
+    var peer = new Peer(peerIdFor(sync.code), { debug: 0 });
+    sync.peer = peer;
+    peer.on("open", function(){
+      showConnActive();
+      $("reconnectBtn").hidden = true;
+      setConnStatus("waiting", "等待對方加入", "把代碼 " + sync.code + " 傳給對方，請對方輸入代碼加入。你的頁面保持開著。");
+      $("connNote").textContent = "對方加入後會自動開始同步，遊戲也會重新開局。";
+    });
+    peer.on("connection", function(conn){
+      if (sync.conn && sync.conn.open){ try { conn.close(); } catch(e){} return; } // 房間只容納兩個人
+      setupConn(conn);
+    });
+    peer.on("disconnected", function(){
+      if (sync.intentionalLeave) return;
+      setConnStatus("off", "和連線伺服器斷開", "正在嘗試重新連接…");
+      try { peer.reconnect(); } catch(e){}
+    });
+    peer.on("error", function(err){
+      if (err && err.type === "unavailable-id" && sync.createRetries < 5){
+        sync.createRetries++;
+        try { peer.destroy(); } catch(e){}
+        createRoom();
+        return;
+      }
+      if (sync.connected) return;
+      setConnStatus("off", "建立房間失敗", "請檢查網路後再試一次。");
+      showConnSetup();
+    });
+  }
+
+  function joinRoom(code){
+    if (typeof Peer === "undefined"){ peerUnavailable(); return; }
+    sync.role = "guest"; sync.myPlayer = 2;
+    sync.code = code;
+    sync.intentionalLeave = false; sync.everConnected = false;
+    $("createRoom").disabled = true; $("joinRoom").disabled = true;
+    setConnStatus("waiting", "連線中…", "正在加入房間 " + code + "。");
+    var peer = new Peer({ debug: 0 });
+    sync.peer = peer;
+    var settled = false;
+    var timeout = setTimeout(function(){
+      if (settled || sync.connected) return;
+      settled = true;
+      setConnStatus("off", "連不上這個房間", "請確認代碼正確、對方頁面還開著，再按「重新連線」試一次。");
+      showConnActive();
+      $("reconnectBtn").hidden = false;
+    }, 15000);
+    peer.on("open", function(){
+      var conn = peer.connect(peerIdFor(code), { reliable: true });
+      setupConn(conn);
+      conn.on("open", function(){ settled = true; clearTimeout(timeout); });
+    });
+    peer.on("disconnected", function(){
+      if (sync.intentionalLeave || sync.connected) return;
+      try { peer.reconnect(); } catch(e){}
+    });
+    peer.on("error", function(err){
+      if (err && err.type === "peer-unavailable"){
+        settled = true; clearTimeout(timeout);
+        setConnStatus("off", "找不到這個房間", "代碼可能打錯，或對方還沒建立房間／已經離開。確認後再試一次。");
+        showConnSetup();
+        return;
+      }
+      if (sync.connected || settled) return;
+      settled = true; clearTimeout(timeout);
+      setConnStatus("off", "連線失敗", "請檢查網路後再試一次。");
+      showConnSetup();
+    });
+  }
+
+  function leaveRoom(){
+    sync.intentionalLeave = true;
+    sendMsg({ t: "bye" });
+    stopPing();
+    try { if (sync.conn) sync.conn.close(); } catch(e){}
+    try { if (sync.peer) sync.peer.destroy(); } catch(e){}
+    sync.peer = null; sync.conn = null; sync.role = null; sync.myPlayer = 0;
+    sync.code = ""; sync.connected = false; sync.everConnected = false; sync.createRetries = 0;
+    showConnSetup();
+    setConnStatus("", "尚未連線", "照上面步驟連起來，就可以各用各的手機一起玩。");
+    reactResetLocal();
+    quizStart();
+    reactUI();
+  }
+
+  $("createRoom").addEventListener("click", function(){ sync.createRetries = 0; createRoom(); });
+  $("joinRoom").addEventListener("click", function(){
+    var code = $("joinCode").value.trim().toUpperCase();
+    if (code.length !== 6){
+      setConnStatus("off", "代碼要 6 碼", "請輸入對方給你的 6 碼房間代碼。");
+      return;
+    }
+    joinRoom(code);
+  });
+  $("joinCode").addEventListener("keydown", function(e){ if (e.key === "Enter") $("joinRoom").click(); });
+  $("leaveRoom").addEventListener("click", leaveRoom);
+  $("reconnectBtn").addEventListener("click", function(){
+    if (isHost()){
+      if (sync.peer && sync.peer.disconnected){ try { sync.peer.reconnect(); } catch(e){} }
+      setConnStatus("waiting", "等待對方加入", "把代碼 " + sync.code + " 傳給對方，請對方輸入代碼加入。");
+      return;
+    }
+    var code = sync.code;
+    try { if (sync.peer) sync.peer.destroy(); } catch(e){}
+    sync.conn = null; sync.connected = false;
+    joinRoom(code);
+  });
+  $("copyCode").addEventListener("click", function(){
+    var btn = $("copyCode"), code = sync.code;
+    function done(){ btn.textContent = "已複製！傳給對方吧"; setTimeout(function(){ btn.textContent = "複製代碼"; }, 2200); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ btn.textContent = "長按代碼複製"; setTimeout(function(){ btn.textContent = "複製代碼"; }, 2200); }
+      document.body.removeChild(ta);
+    }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden && sync.peer && sync.peer.disconnected && !sync.intentionalLeave){
+      try { sync.peer.reconnect(); } catch(e){}
+    }
+  });
+  window.addEventListener("beforeunload", function(){ sendMsg({ t: "bye" }); });
+
+  syncNames();
+  reactUI();
+})();
+</script>
+</body>
+</html>
